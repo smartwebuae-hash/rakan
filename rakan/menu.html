@@ -8,7 +8,7 @@
 <meta property="og:title" content="منيو راكان — الشاي الفاخر">
 <meta property="og:image" content="">
 <link rel="icon" href="img/emblem-brown.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://iekotptltmkjmieauhqc.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -282,7 +282,6 @@ window.DEFAULT_MENU = [
  ]},
 ];
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.79.0/dist/umd/supabase.js"></script>
 <script>
 const WHATSAPP=CONFIG.WHATSAPP, CALL=CONFIG.CALL;
 
@@ -310,7 +309,7 @@ menuEl.innerHTML=MENU.map(sec=>{
     const k=n++; it.sel=0; it.sec=sec.t; all[k]=it;
     if(sec.list) return `<div class="row" data-name="${esc(it.n)}"><div class="nm"><h3>${esc(it.n)}</h3>${it.d?`<p class="desc" style="margin:2px 0 0">${esc(it.d)}</p>`:''}<div class="prices">${priceHtml(it,k)}</div></div>
       <a class="wa" href="#" data-k="${k}">${ICON_CART}<span>أضف إلى العربة</span></a><a class="call" href="tel:${CALL}" aria-label="اتصال">${ICON_CALL}</a></div>`;
-    return `<article class="card" data-name="${esc(it.n)}">${it.img?`<div class="ph"><img src="${esc(imgUrl(it.img))}" alt="${esc(it.n)}" loading="lazy" decoding="async" width="360" height="360"></div>`:`<div class="ph noph"><img src="img/emblem-brown.png" alt="" loading="lazy" decoding="async"></div>`}
+    return `<article class="card" data-name="${esc(it.n)}">${it.img?`<div class="ph"><img src="${esc(imgUrl(it.img))}" alt="${esc(it.n)}" ${k<4?'fetchpriority="high"':'loading="lazy"'} decoding="async" width="360" height="360"></div>`:`<div class="ph noph"><img src="img/emblem-brown.png" alt="" loading="lazy" decoding="async"></div>`}
       <div class="bd"><h3>${esc(it.n)}</h3>${it.d?`<p class="desc">${esc(it.d)}</p>`:''}<div class="prices">${priceHtml(it,k)}</div>${actions(k)}</div></article>`;
   }).join('');
   return `<section class="sec" id="${sec.id}"><div class="sec-h"><h2>${esc(sec.t)}</h2><i></i></div>${sec.note?`<p class="note">${esc(sec.note)}</p>`:''}<div class="${sec.list?'list':'grid'}">${body}</div></section>`;
@@ -511,19 +510,29 @@ function fromDb(secs,items){
 }
 async function loadMenu(){
   const c=window.CONFIG||{};
-  if(window.supabase&&c.SUPABASE_URL&&/^https:/.test(c.SUPABASE_URL)){
+  if(c.SUPABASE_URL&&/^https:/.test(c.SUPABASE_URL)){
     try{
-      const sb=supabase.createClient(c.SUPABASE_URL,c.SUPABASE_KEY);
+      const h={headers:{apikey:c.SUPABASE_KEY}}, u=c.SUPABASE_URL+'/rest/v1/';
       const [s,i]=await Promise.all([
-        sb.from('rakan_sections').select('*').order('sort').order('title'),
-        sb.from('rakan_items').select('*').eq('active',true).order('sort').order('id')]);
-      if(!s.error&&!i.error&&i.data.length) return fromDb(s.data,i.data);
+        fetch(u+'rakan_sections?select=id,title,sort,is_list,note&order=sort,title',h).then(r=>r.ok?r.json():Promise.reject(r.status)),
+        fetch(u+'rakan_items?select=section_id,name,price,old_price,sizes,price_text,description,image_url&active=eq.true&order=sort,id',h).then(r=>r.ok?r.json():Promise.reject(r.status))]);
+      if(i.length) return fromDb(s,i);
     }catch(e){console.warn(e)}
   }
-  return window.DEFAULT_MENU;
+  return null;
 }
-menuEl.innerHTML='<p class="empty" style="display:block">جاري تحميل المنيو…</p>';
-loadMenu().then(m=>{render(m);window.TK_MENU=m;if(location.hash==='#cart'&&cart.length)openCart()}); drawFab(false);
+const MKEY='rk_menu_v1';
+let cached=null;try{cached=JSON.parse(localStorage.getItem(MKEY)||'null')}catch(e){}
+let shown='';
+function show(m){const j=JSON.stringify(m);if(j===shown)return;shown=j;render(m);window.TK_MENU=m;}
+if(cached&&cached.length){show(cached);if(location.hash==='#cart'&&cart.length)openCart()}
+else menuEl.innerHTML='<p class="empty" style="display:block">جاري تحميل المنيو…</p>';
+loadMenu().then(m=>{
+  const first=!shown;
+  if(m){show(m);try{localStorage.setItem(MKEY,JSON.stringify(m))}catch(e){}}
+  else if(!shown) show(window.DEFAULT_MENU);
+  if(first&&location.hash==='#cart'&&cart.length)openCart();
+}); drawFab(false);
 /* دوال مساعدة للسلة */
 window.tkImg=imgUrl;
 window.tkGetCart=()=>cart.map(c=>Object.assign({},c));
