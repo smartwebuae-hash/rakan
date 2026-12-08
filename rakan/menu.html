@@ -295,6 +295,7 @@ const all=[]; let n=0;
 function priceHtml(it,k){
   if(it.sizes) return it.sizes.map((s,i)=>`<button class="price${i?'':' sel'}" data-k="${k}" data-i="${i}" aria-pressed="${!i}"><small>${esc(s[0])}</small>${s[1]} <small>درهم</small></button>`).join('');
   if(it.txt) return `<span class="price"><small>${esc(it.txt)}</small></span>`;
+  if(it.p==null||it.p==='') return '';
   return `<span class="price">${it.p} <small>درهم</small>${it.old?` <s>${it.old}</s>`:''}</span>`;
 }
 function actions(k){
@@ -336,7 +337,7 @@ let otype='', myLoc=null, lastOrder=null;
 function km(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);
   const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 const etaMin=d=>Math.max(1,Math.round(d*1.35/40*60));   // تقدير: طريق أطول 35% وسرعة 40 كم/س داخل المدينة
-function unitPrice(it){if(it.sizes){const z=it.sizes[it.sel];return{label:z[0],val:+z[1]}} if(it.txt)return{label:'',val:null,txt:it.txt};return{label:'',val:+it.p}}
+function unitPrice(it){if(it.sizes){const z=it.sizes[it.sel];return{label:z[0],val:+z[1]}} if(it.txt)return{label:'',val:null,txt:it.txt};if(it.p==null||it.p==='')return{label:'',val:null,txt:'السعر عند الطلب'};return{label:'',val:+it.p}}
 
 /* ===================== السلة ===================== */
 let cart=[];
@@ -538,7 +539,7 @@ window.tkImg=imgUrl;
 window.tkGetCart=()=>cart.map(c=>Object.assign({},c));
 window.tkClearCart=()=>{cart=[];saveCart();drawFab(false)};
 window.tkAddToCart=(it,i)=>{
-  const z=it.sizes&&it.sizes[i], u=z?{label:z[0],val:+z[1]}:(it.txt?{label:'',val:null,txt:it.txt}:{label:'',val:+it.p});
+  const z=it.sizes&&it.sizes[i], u=z?{label:z[0],val:+z[1]}:(it.txt?{label:'',val:null,txt:it.txt}:((it.p==null||it.p==='')?{label:'',val:null,txt:'السعر عند الطلب'}:{label:'',val:+it.p}));
   const key=it.n+'|'+u.label, ex=cart.find(c=>c.k===key);
   if(ex){if(ex.q<50)ex.q++}else cart.push({k:key,n:it.n,l:u.label,v:u.val,t:u.txt||'',img:it.img||'',q:1});
   saveCart(); drawFab(true);
